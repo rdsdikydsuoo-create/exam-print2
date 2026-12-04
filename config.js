@@ -1,7 +1,7 @@
 // إعدادات الموقع — عدّل هذا الملف فقط
 window.EXAM_CONFIG = {
   // مفتاح OpenRouter من https://openrouter.ai/keys (مجاني، بدون بطاقة)
-  openrouterKey: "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",
+  openrouterKey: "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",
   // الموديلات المجانية بالترتيب، إذا واحد مشغول يجرب اللي بعده
   openrouterModels: ["google/gemma-4-31b-it:free", "qwen/qwen3.8-27b:free", "openrouter/free"],
 
