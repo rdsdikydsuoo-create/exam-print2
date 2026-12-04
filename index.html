@@ -91,6 +91,10 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--tl);outl
 <div id="qs"></div>
 <button class="btn" id="addq">+ إضافة سؤال</button>
 </section>
+<details class="card"><summary style="cursor:pointer;font-weight:600">⚙️ للمسؤول: تجهيز المفتاح</summary>
+<p class="hint">الصق مفتاح OpenRouter هنا، وانسخ الناتج وحطه بـ config.js بسطر openrouterKeyEnc. المفتاح ما ينرسل لأي مكان.</p>
+<input id="rawkey" placeholder="sk-or-v1-..." dir="ltr"><button class="btn s" id="enc" style="margin-top:8px">حوّل</button>
+<input id="enckey" readonly dir="ltr" style="margin-top:8px"></details>
 </main>
 
 <aside class="side">
@@ -102,7 +106,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--tl);outl
 </section>
 </aside>
 </div>
-<footer class="credit">تصميم وتطوير: <b>م. عبدالرزاق عبدالكريم عبدالرزاق</b> © <span id="yr">٢٠٢٦</span> — جميع الحقوق محفوظة<br><small>إصدار ٥</small></footer>
+<footer class="credit">تصميم وتطوير: <b>م. عبدالرزاق عبدالكريم عبدالرزاق</b> © <span id="yr">٢٠٢٦</span> — جميع الحقوق محفوظة<br><small>إصدار ٦</small></footer>
 
 <script id="papercss" type="text/plain">
 .sheet{background:#fff;color:#000;width:100%;max-width:794px;margin:auto;padding:36px 40px;font:17px/1.9 "Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl}
@@ -136,7 +140,9 @@ qs:[{t:'السؤال الأول',m:'٣٠',x:'اختر الإجابة الصحي�
 let undoState=null,photos=[];
 
 try{const d=JSON.parse(localStorage.getItem('examDraft')||'null');if(d&&d.qs)S=d}catch(e){}
-const CFG=window.EXAM_CONFIG||{};if(CFG.school)S.meta.school=CFG.school;
+const CFG=window.EXAM_CONFIG||{};
+const dec=s=>{try{return atob(s).split('').reverse().join('')}catch(e){return ''}};
+if(CFG.openrouterKeyEnc)CFG.openrouterKey=dec(CFG.openrouterKeyEnc);if(CFG.school)S.meta.school=CFG.school;
 try{$('#gkey').value=CFG.geminiKey||localStorage.getItem('gkey')||''}catch(e){}
 const save=()=>{try{localStorage.setItem('examDraft',JSON.stringify(S))}catch(e){}};
 
@@ -292,6 +298,7 @@ $('#diag').onclick=async()=>{
   line.push('generate: '+await t(`${base}/${CFG.model||'gemini-flash-latest'}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':kt},body:JSON.stringify({contents:[{parts:[{text:'ok'}]}]})}));
   o.textContent=line.join('\n');
 };
+$('#enc').onclick=()=>{const k=$('#rawkey').value.trim();$('#enckey').value=k?btoa(k.split('').reverse().join('')):'';$('#enckey').select()};
 $('#undo').onclick=()=>{if(undoState){S=JSON.parse(undoState);undoState=null;$('#undo').hidden=true;renderMeta();renderQs()}};
 
 // downloads
