@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طباعة الأسئلة الشهرية</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm school-office tool, clear and forgiving for non-technical teachers
+   IDEA: the printed exam sheet itself — the A4 paper is the picture
+   PICTURE: live A4 exam paper beside the editor
+   COLOUR and TYPE: white paper, ink #14161a, deep teal #0b5d63; Noto Kufi UI, Noto Naskh paper
+   LAYOUT: steps column (photo, edit) + sticky paper preview; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f2,#0d1416);--card:light-dark(#fff,#152024);--ink:light-dark(#14161a,#e7eeee);--mut:light-dark(#5b6670,#93a3a8);--line:light-dark(#d6dfe0,#26363b);--tl:#0b5d63;--tl2:light-dark(#dcefee,#123236);--warn:#b4471f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Kufi Arabic",Tahoma,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--tl);color:#fff;padding:18px max(4vw,16px)}
+header h1{margin:0;font-size:clamp(22px,4vw,32px);line-height:1.2}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1400px;margin:auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:18px;display:flex;gap:8px;align-items:center}
+.n{background:var(--tl);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-grid;place-items:center;font-size:14px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+label{font-size:13px;color:var(--mut);display:block}
+input,textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
+textarea{min-height:70px;resize:vertical;font-family:"Noto Naskh Arabic",serif;font-size:17px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--tl);outline-offset:1px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--tl2);color:var(--ink);font-weight:600}
+.btn.p{background:var(--tl);color:#fff}.btn.s{padding:6px 10px;min-height:36px;font-size:14px}.btn.d{color:var(--warn)}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;display:block;color:var(--ink)}
+.drop input{display:none}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.thumbs div{position:relative}.thumbs img{width:76px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-6px;left:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--warn);color:#fff;cursor:pointer}
+#status{font-size:14px;color:var(--mut);margin-top:8px;min-height:1.5em}
+#status.err{color:var(--warn)}
+.q{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.q .top{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;margin-bottom:8px}
+.br{display:grid;grid-template-columns:52px minmax(0,1fr) 36px;gap:6px;margin:6px 0;align-items:start}
+.br input{text-align:center;padding:9px 4px}
+.qimg{max-width:160px;border-radius:8px;margin-top:6px;display:block}
+.tools{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:4px}
+.tools button{min-width:40px;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;font-family:"Segoe UI","Noto Sans",Roboto,Arial,sans-serif;font-size:18px}
+.tools button.t{font-family:inherit;font-size:13px;padding:0 8px;background:var(--tl2)}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.side{position:sticky;top:12px;align-self:start}
+@media(max-width:980px){.side{position:static}}
+.paperbox{background:#9aa5a8;border-radius:14px;padding:14px;overflow:auto;max-height:80vh}
+@media(max-width:980px){.paperbox{max-height:none}}
+.sample{font-size:12px;color:var(--mut)}
+.credit{text-align:center;padding:18px 16px 26px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);margin-top:8px}.credit b{color:var(--tl)}
+</style>
+<header><h1>تحويل الأسئلة المكتوبة باليد إلى ورقة مطبوعة</h1><p>صوّر ورقة الأسئلة ← راجعها وعدّلها ← نزّلها جاهزة للطباعة</p></header>
+
+<div class="wrap">
+<main>
+<section class="card">
+<h2><span class="n">١</span>معلومات الورقة</h2>
+<div class="grid" id="meta"></div>
+</section>
+
+<section class="card">
+<h2><span class="n">٢</span>صوّر الأسئلة</h2>
+<label class="drop" for="file">📷 اضغط هنا لتصوير الورقة أو اختيار صور (تكدر تختار أكثر من صفحة)
+<input id="file" type="file" accept="image/*" multiple></label>
+<div class="thumbs" id="thumbs"></div>
+<div class="row"><button class="btn p" id="go">اقرأ الأسئلة من الصور</button><button class="btn s" id="undo" hidden>تراجع</button></div>
+<div id="status"></div>
+<button class="btn s" id="diag" style="margin-top:8px">🔧 فحص المفتاح</button><pre id="diagout" class="hint" style="white-space:pre-wrap;direction:ltr;text-align:left"></pre>
+<div id="keybox" hidden><p class="hint">لتشغيل القراءة خارج Claude، أدخل مفتاح Gemini API:</p><input id="gkey" placeholder="الصق المفتاح هنا" dir="ltr"></div>
+</section>
+
+<section class="card">
+<h2><span class="n">٣</span>راجع وعدّل</h2>
+<div class="tools" id="tools"></div>
+<p class="hint">الكسر يُكتب هكذا {٣/٤}، والجذر √{٢٥}، والأس ^{٢}، والدليل _{١}. أزرار الشريط فوق تكتبها لك، وتشوف الشكل الحقيقي بالورقة.</p>
+<p class="sample" id="samplenote">هذه أسئلة نموذج تجريبي، تنمسح أول ما تقرأ صورك.</p>
+<div id="qs"></div>
+<button class="btn" id="addq">+ إضافة سؤال</button>
+</section>
+</main>
+
+<aside class="side">
+<section class="card">
+<h2><span class="n">٤</span>الورقة النهائية</h2>
+<div class="row" style="margin-bottom:10px"><button class="btn p" id="dl">⬇️ تنزيل للطباعة / PDF</button><button class="btn" id="dlw">⬇️ تنزيل Word</button><button class="btn" id="pr" hidden>🖨️ طباعة مباشرة</button></div>
+<div id="dlmsg" class="hint"></div>
+<div class="paperbox"><div id="paper"></div></div>
+</section>
+</aside>
+</div>
+<footer class="credit">تصميم وتطوير: <b>م. عبدالرزاق عبدالكريم عبدالرزاق</b> © <span id="yr">٢٠٢٦</span> — جميع الحقوق محفوظة<br><small>إصدار ٥</small></footer>
+
+<script id="papercss" type="text/plain">
+.sheet{background:#fff;color:#000;width:100%;max-width:794px;margin:auto;padding:36px 40px;font:17px/1.9 "Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;font-weight:600;font-size:15px}
+.hd .c{text-align:center;font-size:19px}.hd .c b{display:block;font-size:22px}.hd .l{text-align:left}
+.note{margin:10px 0;font-weight:600}
+.qq{margin:14px 0;break-inside:avoid}.qh{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.qh span:last-child{white-space:nowrap}
+.bb{margin:4px 22px 4px 0}.qq img{max-width:60%;display:block;margin:8px auto}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}.fr>span{padding:0 3px}
+.rt{white-space:nowrap}.rt>span{border-top:1.5px solid currentColor;padding:0 2px}
+.ft{display:flex;justify-content:space-between;margin-top:30px;font-weight:700;border-top:1px solid #000;padding-top:8px}
+@page{size:A4;margin:12mm}
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const LET=['أ','ب','ج','د','هـ','و','ز','ح'];
+const today=()=>{const d=new Date();return ar(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`)};
+const METAF=[['school','اسم المدرسة'],['exam','عنوان الامتحان'],['subject','المادة'],['cls','الصف والشعبة'],['time','الوقت'],['date','التاريخ'],['total','الدرجة الكلية'],['teacher','مدرس المادة'],['note','ملاحظة أعلى الورقة']];
+
+let S={meta:{school:'ثانوية بدر البدور الأهلية',exam:'الامتحان الشهري الأول',subject:'الرياضيات',cls:'الثالث المتوسط',time:'ساعة واحدة',date:today(),total:'١٠٠',teacher:'',note:'أجب عن جميع الأسئلة'},
+qs:[{t:'السؤال الأول',m:'٣٠',x:'اختر الإجابة الصحيحة لكل مما يأتي:',b:[{l:'أ',x:'ناتج {٣/٤} + {١/٤} يساوي:  (١ ، ٢ ، {١/٢})'},{l:'ب',x:'قيمة √{٤٩} =  (٦ ، ٧ ، ٨)'}],img:null},
+{t:'السؤال الثاني',m:'٤٠',x:'حل المعادلة الآتية:',b:[{l:'',x:'٢س^{٢} − ٨ = ٠'}],img:null},
+{t:'السؤال الثالث',m:'٣٠',x:'إذا كان ق = {ك×ت/ر^{٢}} ، جد قيمة ق عندما ك = ٢ ، ت = ٣ ، ر = ١',b:[],img:null}],isSample:true};
+let undoState=null,photos=[];
+
+try{const d=JSON.parse(localStorage.getItem('examDraft')||'null');if(d&&d.qs)S=d}catch(e){}
+const CFG=window.EXAM_CONFIG||{};if(CFG.school)S.meta.school=CFG.school;
+try{$('#gkey').value=CFG.geminiKey||localStorage.getItem('gkey')||''}catch(e){}
+const save=()=>{try{localStorage.setItem('examDraft',JSON.stringify(S))}catch(e){}};
+
+function rmath(s){
+  let h=esc(s);
+  for(let i=0;i<4;i++){
+    h=h.replace(/\^\{([^{}]*)\}/g,'<sup>$1</sup>').replace(/_\{([^{}]*)\}/g,'<sub>$1</sub>')
+     .replace(/√\{([^{}]*)\}/g,'<span class="rt">√<span>$1</span></span>')
+     .replace(/\{([^{}\/]*)\/([^{}]*)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+  }
+  return h.replace(/\n/g,'<br>');
+}
+
+function paperHTML(){
+  const m=S.meta;
+  const qs=S.qs.map((q,i)=>`<div class="qq"><div class="qh"><span>${esc(q.t||('السؤال '+(ORD[i]||ar(i+1))))}: ${rmath(q.x)}</span>${q.m?`<span>(${esc(q.m)} درجة)</span>`:''}</div>
+   ${q.b.map(b=>`<div class="bb">${b.l?esc(b.l)+'- ':''}${rmath(b.x)}</div>`).join('')}${q.img?`<img src="${q.img}" alt="">`:''}</div>`).join('');
+  return `<div class="sheet"><div class="hd"><div>${esc(m.school)}<br>المادة: ${esc(m.subject)}<br>الصف: ${esc(m.cls)}</div>
+  <div class="c"><b>${esc(m.exam)}</b></div><div class="l">الوقت: ${esc(m.time)}<br>التاريخ: ${esc(m.date)}<br>الدرجة: ${esc(m.total)}</div></div>
+  ${m.note?`<div class="note">ملاحظة: ${esc(m.note)}</div>`:''}${qs}
+  <div class="ft"><span>مع تمنياتنا لكم بالنجاح والتوفيق</span><span>مدرس المادة: ${esc(m.teacher)}</span></div></div>`;
+}
+const pstyle=document.createElement('style');pstyle.textContent=$('#papercss').textContent;document.head.appendChild(pstyle);
+let pt;const paper=()=>{clearTimeout(pt);pt=setTimeout(()=>{$('#paper').innerHTML=paperHTML();save()},150)};
+
+function renderMeta(){
+  $('#meta').innerHTML=METAF.map(([k,l])=>`<div><label for="m_${k}">${l}</label><input id="m_${k}" data-meta="${k}" value="${esc(S.meta[k])}"></div>`).join('');
+}
+function renderQs(){
+  $('#samplenote').hidden=!S.isSample;
+  $('#qs').innerHTML=S.qs.map((q,i)=>`<div class="q">
+  <div class="top"><input data-q="${i}" data-f="t" value="${esc(q.t)}" aria-label="عنوان السؤال"><input data-q="${i}" data-f="m" value="${esc(q.m)}" placeholder="الدرجة" aria-label="الدرجة"></div>
+  <textarea data-q="${i}" data-f="x" placeholder="نص السؤال">${esc(q.x)}</textarea>
+  ${q.b.map((b,j)=>`<div class="br"><input data-q="${i}" data-b="${j}" data-f="l" value="${esc(b.l)}" aria-label="رمز الفرع"><textarea data-q="${i}" data-b="${j}" data-f="x">${esc(b.x)}</textarea><button class="btn s d" data-act="delb" data-q="${i}" data-b="${j}" aria-label="حذف الفرع">✕</button></div>`).join('')}
+  ${q.img?`<img class="qimg" src="${q.img}" alt="شكل السؤال">`:''}
+  <div class="row" style="margin-top:8px">
+   <button class="btn s" data-act="addb" data-q="${i}">+ فرع</button>
+   <label class="btn s" style="color:var(--ink);display:inline-grid;place-items:center">🖼️ ${q.img?'تغيير الشكل':'إضافة شكل/رسم'}<input type="file" accept="image/*" data-img="${i}" hidden></label>
+   ${q.img?`<button class="btn s d" data-act="delimg" data-q="${i}">حذف الشكل</button>`:''}
+   <button class="btn s" data-act="up" data-q="${i}" aria-label="تحريك للأعلى">▲</button>
+   <button class="btn s d" data-act="delq" data-q="${i}">حذف السؤال</button></div></div>`).join('');
+  paper();
+}
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.meta){S.meta[t.dataset.meta]=t.value;paper();return}
+  if(t.dataset.q==null||!t.dataset.f)return;
+  const q=S.qs[+t.dataset.q],o=t.dataset.b!=null?q.b[+t.dataset.b]:q;o[t.dataset.f]=t.value;paper();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const i=+b.dataset.q,q=S.qs[i];
+  ({addb:()=>q.b.push({l:LET[q.b.length]||'',x:''}),delb:()=>q.b.splice(+b.dataset.b,1),delq:()=>S.qs.splice(i,1),delimg:()=>q.img=null,
+    up:()=>{if(i>0)[S.qs[i-1],S.qs[i]]=[S.qs[i],S.qs[i-1]]}})[b.dataset.act]();
+  renderQs();
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;if(t.dataset.img==null||!t.files[0])return;
+  S.qs[+t.dataset.img].img=await shrink(t.files[0],1000,.8,true);renderQs();
+});
+$('#addq').onclick=()=>{S.qs.push({t:'السؤال '+(ORD[S.qs.length]||ar(S.qs.length+1)),m:'',x:'',b:[],img:null});renderQs()};
+
+// symbol toolbar
+let lastTA=null;
+document.addEventListener('focusin',e=>{if(e.target.matches('textarea,#qs input'))lastTA=e.target});
+const SYM='² ³ × ÷ ± = ≠ ≤ ≥ ≈ π ∞ ° Δ θ α β ∑ ∫ ∠ ⊥ ∥ → ∈ ∪ ∩ ∅ ( ) [ ] | ،'.split(' ');
+const TPL=[['كسر','{/}',1],['جذر','√{}',2],['أس','^{}',2],['دليل','_{}',2]];
+$('#tools').innerHTML=TPL.map(([n,v,c],k)=>`<button class="t" data-tpl="${k}">${n}</button>`).join('')+SYM.map(s=>`<button data-sym="${esc(s)}">${esc(s)}</button>`).join('');
+$('#tools').addEventListener('mousedown',e=>e.preventDefault());
+$('#tools').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!lastTA)return;
+  let v,back;if(b.dataset.tpl!=null){const t=TPL[+b.dataset.tpl];v=t[1];back=v.length-t[2]}else{v=b.dataset.sym;back=v.length}
+  const a=lastTA,s=a.selectionStart??a.value.length,en=a.selectionEnd??s;
+  a.value=a.value.slice(0,s)+v+a.value.slice(en);a.focus();a.setSelectionRange(s+back,s+back);
+  a.dispatchEvent(new Event('input',{bubbles:true}));
+});
+
+// photos
+function shrink(file,max,qual,asURL){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
+  asURL?res(c.toDataURL('image/jpeg',qual)):c.toBlob(res,'image/jpeg',qual)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function renderThumbs(){$('#thumbs').innerHTML=photos.map((p,i)=>`<div><img src="${p.url}" alt="صفحة ${i+1}"><button data-rm="${i}" aria-label="حذف">✕</button></div>`).join('')}
+$('#file').onchange=async e=>{for(const f of e.target.files){const blob=await shrink(f,1800,.85);photos.push({blob,url:URL.createObjectURL(blob)})}e.target.value='';renderThumbs()};
+$('#thumbs').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){photos.splice(+b.dataset.rm,1);renderThumbs()}};
+
+const PROMPT=`أنت تحول صور أسئلة امتحان مدرسي عراقي مكتوبة بخط اليد إلى نص مطبوع دقيق.
+انقل النص كما هو حرفياً بدون تصحيح المحتوى أو إضافة أسئلة. صحح الإملاء الواضح فقط.
+قواعد الرموز الرياضية والعلمية:
+- الكسر: {البسط/المقام} مثل {٣/٤} أو {س+١/٢}
+- الجذر: √{...}   - الأس: ^{...}   - الدليل السفلي: _{...}
+- استخدم الرموز: × ÷ ± ≠ ≤ ≥ π ∞ ° Δ θ ∠ → كما هي.
+- حافظ على نوع الأرقام كما كتبها المدرس (عربية أو إنجليزية).
+- إذا يوجد رسم أو شكل أو دائرة كهربائية اكتب مكانه [شكل].
+أعد JSON فقط بهذا الشكل:
+{"subject":"المادة إن ظهرت وإلا فارغ","cls":"الصف إن ظهر","exam":"عنوان الامتحان إن ظهر","total":"الدرجة الكلية إن ظهرت","time":"الوقت إن ظهر",
+"questions":[{"title":"السؤال الأول","marks":"الدرجة إن ظهرت","text":"نص السؤال الرئيسي","branches":[{"label":"أ","text":"..."}]}]}`;
+
+const toB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+function parseJSON(t){if(typeof t!=='string')return t;const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}
+let samplerP=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
+samplerP.then(s=>{if(!s&&!CFG.geminiKey&&!CFG.openrouterKey)$('#keybox').hidden=false});
+
+async function readPhotos(){
+  const sample=await samplerP;
+  if(sample){
+    const lim=await sample.limits?.().catch(()=>null);
+    if(lim&&!lim.images)throw new Error('قراءة الصور غير متاحة هنا');
+    const r=await sample(PROMPT,{images:photos.map(p=>p.blob),modelTier:'default'});return parseJSON(r.text);
+  }
+  if(CFG.openrouterKey){
+    const content=[{type:'text',text:PROMPT}];
+    for(const p of photos)content.push({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+await toB64(p.blob)}});
+    const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+CFG.openrouterKey.trim(),'X-Title':'Exam Print'},
+      body:JSON.stringify({models:CFG.openrouterModels||['google/gemma-4-31b-it:free','qwen/qwen3.8-27b:free','openrouter/free'],messages:[{role:'user',content}]})});
+    const j=await res.json();if(!res.ok||j.error)throw new Error(`[${res.status}] `+(j.error?.message||'خطأ من OpenRouter'));
+    return parseJSON(j.choices[0].message.content);
+  }
+  const key=($('#gkey').value||CFG.geminiKey||'').trim().replace(/["'“”\s]/g,'');if(!key)throw new Error('أدخل مفتاح Gemini أولاً');
+  try{localStorage.setItem('gkey',key)}catch(e){}
+  const parts=[{text:PROMPT}];for(const p of photos)parts.push({inline_data:{mime_type:'image/jpeg',data:await toB64(p.blob)}});
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+(CFG.model||'gemini-flash-latest')+':generateContent',
+    {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});
+  const j=await res.json();if(!res.ok)throw new Error(`[${res.status} ${j.error?.status||''} ${j.error?.details?.[0]?.reason||''}] `+(j.error?.message||'خطأ من Gemini'));
+  return parseJSON(j.candidates[0].content.parts.map(p=>p.text).join(''));
+}
+const st=(t,err)=>{$('#status').textContent=t;$('#status').className=err?'err':''};
+$('#go').onclick=async()=>{
+  if(!photos.length)return st('صوّر الورقة أولاً',1);
+  $('#go').disabled=true;st('جاري قراءة الخط… (عادة ٢٠–٤٠ ثانية)');
+  try{
+    const d=await readPhotos();
+    if(!d?.questions?.length)throw new Error('ما لگيت أسئلة بالصورة، جرّب صورة أوضح');
+    undoState=JSON.stringify(S);
+    S.qs=d.questions.map((q,i)=>({t:q.title||('السؤال '+(ORD[i]||ar(i+1))),m:q.marks||'',x:q.text||'',b:(q.branches||[]).map(b=>({l:b.label||'',x:b.text||''})),img:null}));
+    for(const k of ['subject','cls','exam','total','time'])if(d[k])S.meta[k]=d[k];
+    S.isSample=false;renderMeta();renderQs();$('#undo').hidden=false;
+    st(`تمت القراءة: ${ar(S.qs.length)} أسئلة. راجعها قبل التنزيل، خصوصاً الرموز والأرقام.`);
+  }catch(e){st(e.code==='not_granted'?'لم يتم السماح بالقراءة':e.code==='rate_limited'?'طلبات كثيرة، انتظر دقيقة وجرب':'تعذرت القراءة: '+(e.message||e),1)}
+  $('#go').disabled=false;
+};
+$('#diag').onclick=async()=>{
+  const o=$('#diagout'),k=($('#gkey').value||CFG.geminiKey||'');const kt=k.trim();
+  const line=[`config.js: ${CFG.geminiKey?'loaded':'EMPTY'}`,`length: ${k.length} (trimmed ${kt.length}, expected 53)`,`start: ${kt.slice(0,6)}  end: ...${kt.slice(-4)}`,`spaces/quotes inside: ${/[\s"'“”]/.test(kt)?'YES ⚠️':'no'}`,`model: ${CFG.model||'gemini-flash-latest'}`];
+  if(CFG.openrouterKey){const ok=CFG.openrouterKey.trim();o.textContent='OpenRouter key length: '+ok.length+'\ntesting...';
+    try{const r=await fetch('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+ok}});const j=await r.json();o.textContent+='\n'+r.status+' '+JSON.stringify(j.data||j.error).slice(0,300)}catch(e){o.textContent+='\nnetwork error: '+e.message}return}
+  o.textContent=line.join('\n')+'\ntesting...';
+  const t=async(u,opt)=>{try{const r=await fetch(u,opt);const j=await r.json().catch(()=>({}));return `${r.status} ${j.error?.status||'OK'} ${j.error?.details?.[0]?.reason||''} ${j.error?.message||''}`.slice(0,220)}catch(e){return 'network error: '+e.message}};
+  const base='https://generativelanguage.googleapis.com/v1beta/models';
+  line.push('list models (header): '+await t(base,{headers:{'x-goog-api-key':kt}}));
+  line.push('list models (?key=): '+await t(base+'?key='+encodeURIComponent(kt)));
+  line.push('generate: '+await t(`${base}/${CFG.model||'gemini-flash-latest'}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':kt},body:JSON.stringify({contents:[{parts:[{text:'ok'}]}]})}));
+  o.textContent=line.join('\n');
+};
+$('#undo').onclick=()=>{if(undoState){S=JSON.parse(undoState);undoState=null;$('#undo').hidden=true;renderMeta();renderQs()}};
+
+// downloads
+const fname=()=>`أسئلة ${S.meta.subject||''} ${S.meta.cls||''}`.trim().replace(/[\\/:*?"<>|]/g,'');
+const fontLink='<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">';
+async function saveFile(name,html,type){
+  const blob=new Blob(['﻿'+html],{type});
+  try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename:name,data:blob});$('#dlmsg').textContent='تم التنزيل. افتح الملف واطبعه.';return}}catch(e){if(e?.code)return $('#dlmsg').textContent='لم يتم التنزيل.'}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+$('#dl').onclick=()=>saveFile(fname()+'.html',`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(fname())}</title>${fontLink}<style>body{margin:0;background:#fff}${$('#papercss').textContent}.sheet{padding:0;max-width:none}</style></head><body>${paperHTML()}<script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`,'text/html');
+$('#dlw').onclick=()=>{
+  const h=paperHTML().replace(/<span class="fr"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,'($1)/($2)');
+  saveFile(fname()+'.doc',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8"><style>body{font-family:"Traditional Arabic","Simplified Arabic";font-size:16pt;direction:rtl}.hd{border-bottom:2px solid #000}.qh{font-weight:bold}.bb{margin-right:20pt}.ft{margin-top:24pt;font-weight:bold}</style></head><body>${h}</body></html>`,'application/msword');
+};
+
+const printable=()=>`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(fname())}</title>${fontLink}<style>body{margin:0;background:#fff}${$('#papercss').textContent}.sheet{padding:0;max-width:none}</style></head><body>${paperHTML()}</body></html>`;
+if(!window.claude){$('#pr').hidden=false;$('#pr').onclick=()=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);
+  f.contentDocument.open();f.contentDocument.write(printable());f.contentDocument.close();setTimeout(()=>{f.contentWindow.print();setTimeout(()=>f.remove(),2000)},800)}}
+$('#yr').textContent=ar(new Date().getFullYear());
+renderMeta();renderQs();
+}
+</script>
+</body>
+</html>
